@@ -61,10 +61,7 @@ export default function SignInScreen() {
         }
 
         // Authentication will be connected later.
-        Alert.alert(
-            'Validation successful',
-            'Your sign-in form is ready. We will connect authentication in the next step.'
-        );
+        router.replace('/(tabs)');
     }
 
     function handleForgotPassword() {
