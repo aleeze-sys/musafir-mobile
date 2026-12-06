@@ -18,12 +18,12 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialIcons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 
-import AuthInput from '../../components/auth/AuthInput';
-import AuthButton from '../../components/auth/AuthButton';
+import AuthButton from '@/components/auth/AuthButton';
+import AuthInput from '@/components/auth/AuthInput';
+import { routes } from '@/constants/routes';
+import { colors, fonts, radius } from '@/constants/theme';
 
-import { colors, fonts, radius } from '../../constants/theme';
-
-import logo from '../../../assets/images/logo.png';
+import logo from '@/assets/images/logo.png';
 
 export default function SignInScreen() {
     const router = useRouter();
@@ -61,7 +61,7 @@ export default function SignInScreen() {
         }
 
         // Authentication will be connected later.
-        router.replace('/(tabs)');
+        router.replace(routes.tabs);
     }
 
     function handleForgotPassword() {
@@ -175,7 +175,7 @@ export default function SignInScreen() {
 
                             <Pressable
                                 onPress={() =>
-                                    router.push('/(auth)/sign-up')
+                                    router.push(routes.signUp)
                                 }
                             >
                                 <Text style={styles.linkText}>

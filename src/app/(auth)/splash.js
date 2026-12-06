@@ -10,15 +10,17 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 
-import logo from '../../../assets/images/logo.png';
-import { colors, fonts } from '../../constants/theme';
+import { routes } from '@/constants/routes';
+import { colors, fonts } from '@/constants/theme';
+
+import logo from '@/assets/images/logo.png';
 
 export default function SplashScreen() {
     const router = useRouter();
 
     useEffect(() => {
         const timer = setTimeout(() => {
-            router.replace('/(auth)/sign-in');
+            router.replace(routes.signIn);
         }, 2000);
 
         return () => clearTimeout(timer);

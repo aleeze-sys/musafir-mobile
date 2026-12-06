@@ -8,7 +8,7 @@ import {
 } from 'react-native';
 
 import { MaterialIcons } from '@expo/vector-icons';
-import { colors, fonts, radius } from '../../constants/theme';
+import { colors, fonts, radius } from '@/constants/theme';
 
 export default function AuthInput({
     label,

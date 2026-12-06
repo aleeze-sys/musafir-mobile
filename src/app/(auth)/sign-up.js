@@ -17,12 +17,12 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 
-import AuthInput from '../../components/auth/AuthInput';
-import AuthButton from '../../components/auth/AuthButton';
+import AuthButton from '@/components/auth/AuthButton';
+import AuthInput from '@/components/auth/AuthInput';
+import { routes } from '@/constants/routes';
+import { colors, fonts, radius } from '@/constants/theme';
 
-import { colors, fonts, radius } from '../../constants/theme';
-
-import logo from '../../../assets/images/logo.png';
+import logo from '@/assets/images/logo.png';
 
 export default function SignUpScreen() {
     const router = useRouter();
@@ -81,7 +81,7 @@ export default function SignUpScreen() {
             [
                 {
                     text: 'Continue to Sign In',
-                    onPress: () => router.replace('/(auth)/sign-in'),
+                    onPress: () => router.replace(routes.signIn),
                 },
             ]
         );
@@ -214,7 +214,7 @@ export default function SignUpScreen() {
 
                             <Pressable
                                 onPress={() =>
-                                    router.replace('/(auth)/sign-in')
+                                    router.replace(routes.signIn)
                                 }
                             >
                                 <Text style={styles.linkText}>

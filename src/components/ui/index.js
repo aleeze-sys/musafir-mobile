@@ -3,7 +3,8 @@ import { Modal, Pressable, StyleSheet, Text, TextInput, View, } from 'react-nati
 import { MaterialIcons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { colors, radius, type } from '../../constants/theme';
+import { routes } from '@/constants/routes';
+import { colors, fonts, radius, type } from '@/constants/theme';
 export function T({ v = 'body', color = colors.ink, style, children, numberOfLines, }) {
     return (<Text numberOfLines={numberOfLines} style={[type[v], { color }, style]}>
       {children}
@@ -18,7 +19,7 @@ export function Tap({ onPress, style, children, disabled, label, }) {
 
 export function DarkButton({ title, onPress, style }) {
     return (<Tap onPress={onPress} style={[s.darkBtn, style]}>
-      <T v="bodyLg" color={colors.white} style={{ fontFamily: 'PlusJakartaSans_600SemiBold' }}>
+      <T v="bodyLg" color={colors.white} style={{ fontFamily: fonts.bodySemi }}>
         {title}
       </T>
     </Tap>);
@@ -26,7 +27,7 @@ export function DarkButton({ title, onPress, style }) {
 export function AccentButton({ title, onPress, icon, disabled, }) {
     return (<Tap onPress={onPress} disabled={disabled} style={[s.accentBtn, disabled && { backgroundColor: colors.surfaceLow }]}>
       {icon && <MaterialIcons name={icon} size={20} color={disabled ? colors.inkMuted : colors.white}/>}
-      <T v="bodyLg" color={disabled ? colors.inkMuted : colors.white} style={{ fontFamily: 'PlusJakartaSans_600SemiBold' }}>
+      <T v="bodyLg" color={disabled ? colors.inkMuted : colors.white} style={{ fontFamily: fonts.bodySemi }}>
         {title}
       </T>
     </Tap>);
@@ -38,7 +39,7 @@ export function CircleIconButton({ icon, onPress, label }) {
 }
 export function BackButton({ label = 'Go back' }) {
     const router = useRouter();
-    return (<CircleIconButton icon="chevron-left" label={label} onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))}/>);
+    return (<CircleIconButton icon="chevron-left" label={label} onPress={() => (router.canGoBack() ? router.back() : router.replace(routes.tabs))}/>);
 }
 /* ---------- Chips / pills ---------- */
 export function Pill({ label, active, onPress }) {

@@ -1,12 +1,16 @@
 import { Image, StyleSheet } from 'react-native';
+import { MaterialIcons } from '@expo/vector-icons';
 import { Tabs } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { colors, fonts } from '../../constants/theme';
+import { colors, fonts } from '@/constants/theme';
+
+import homeIcon from '@/assets/images/tabIcons/home.png';
+import exploreIcon from '@/assets/images/tabIcons/explore.png';
 
 const ICONS = {
-    home: require('../../../assets/images/tabIcons/home.png'),
-    explore: require('../../../assets/images/tabIcons/explore.png'),
+    home: homeIcon,
+    explore: exploreIcon,
 };
 
 function TabIcon({ source, color }) {
@@ -41,6 +45,13 @@ export default function TabsLayout() {
                 options={{
                     title: 'New Trip',
                     tabBarIcon: ({ color }) => <TabIcon source={ICONS.explore} color={color} />,
+                }}
+            />
+            <Tabs.Screen
+                name="profile"
+                options={{
+                    title: 'Profile',
+                    tabBarIcon: ({ color }) => <MaterialIcons name="person" size={26} color={color} />,
                 }}
             />
         </Tabs>

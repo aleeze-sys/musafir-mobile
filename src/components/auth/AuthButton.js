@@ -6,7 +6,7 @@ import {
     ActivityIndicator,
 } from 'react-native';
 
-import { colors, fonts, radius } from '../../constants/theme';
+import { colors, fonts, radius } from '@/constants/theme';
 
 export default function AuthButton({
     title,
