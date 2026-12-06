@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { Stack, SplashScreen } from 'expo-router';
 import { useFonts } from 'expo-font';
+import { TripsProvider } from '@/features/trip/TripsContext';
 import {
   Poppins_600SemiBold,
   Poppins_700Bold,
@@ -41,10 +42,12 @@ export default function RootLayout() {
   }
 
   return (
-    <Stack screenOptions={{ headerShown: false }}>
-      <Stack.Screen name="(auth)" />
-      <Stack.Screen name="(tabs)" />
-      <Stack.Screen name="(trip)" />
-    </Stack>
+    <TripsProvider>
+      <Stack screenOptions={{ headerShown: false }}>
+        <Stack.Screen name="(auth)" />
+        <Stack.Screen name="(tabs)" />
+        <Stack.Screen name="(trip)" />
+      </Stack>
+    </TripsProvider>
   );
 }

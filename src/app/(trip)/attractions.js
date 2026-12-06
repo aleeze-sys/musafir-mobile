@@ -9,10 +9,13 @@ import { routes } from '@/constants/routes';
 import { colors, radius } from '@/constants/theme';
 import { PLACES, rs } from '@/data';
 import { PLACE_PICK } from '@/features/trip/draft';
+import { buildTrip } from '@/features/trip/buildTrip';
+import { useTrips } from '@/features/trip/TripsContext';
 
 export default function AttractionsScreen() {
     const router = useRouter();
     const params = useLocalSearchParams();
+    const { saveTrip } = useTrips();
     const cityKey = String(params.city ?? 'Lahore').toLowerCase();
     const places = PLACES[cityKey] ?? [];
 
@@ -30,9 +33,14 @@ export default function AttractionsScreen() {
     }
 
     function generate() {
+        const picked = chosen.join(',');
+        // Save first, then open the itinerary for the saved trip.
+        const trip = buildTrip({ ...params, picked });
+        saveTrip(trip);
+        console.log('[trips] saved', trip.id);
         router.push({
             pathname: routes.itinerary,
-            params: { ...params, picked: chosen.join(',') },
+            params: { ...params, picked, tripId: trip.id, fresh: '1' },
         });
     }
 

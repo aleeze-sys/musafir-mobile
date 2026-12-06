@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { Image, ScrollView, StyleSheet, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { BackHandler, Image, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MaterialIcons } from '@expo/vector-icons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
@@ -17,7 +17,23 @@ export default function ItineraryScreen() {
     const insets = useSafeAreaInsets();
     const params = useLocalSearchParams();
     const plan = usePlan(params);
+    const isNew = params.fresh === '1'; // just generated: Back goes to Home
     const [day, setDay] = useState(1);
+
+    // After generating, Back goes to Home (not back through the planning screens).
+    function goBack() {
+        if (isNew) router.navigate(routes.tabs);
+        else if (router.canGoBack()) router.back();
+        else router.replace(routes.tabs);
+    }
+    useEffect(() => {
+        if (!isNew) return undefined;
+        const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+            router.navigate(routes.tabs);
+            return true;
+        });
+        return () => sub.remove();
+    }, [isNew, router]);
 
     const dayKeys = Array.from({ length: plan.days }, (_, i) => i + 1);
     const stops = plan.itin[day] ?? [];
@@ -67,7 +83,7 @@ export default function ItineraryScreen() {
                     <CircleIconButton
                         icon="chevron-left"
                         label="Go back"
-                        onPress={() => (router.canGoBack() ? router.back() : router.replace(routes.tabs))}
+                        onPress={goBack}
                     />
                     <View style={{ marginTop: 'auto' }}>
                         <T v="heading" color={colors.white}>

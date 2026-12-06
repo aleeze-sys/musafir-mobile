@@ -6,7 +6,8 @@ import { useRouter } from 'expo-router';
 import { T, Tap } from '@/components/ui';
 import { routes } from '@/constants/routes';
 import { colors, radius } from '@/constants/theme';
-import { CITIES, TRIPS, USER, cityName } from '@/data';
+import { CITIES, USER, cityName } from '@/data';
+import { useTrips } from '@/features/trip/TripsContext';
 import DestinationTile from '@/features/home/DestinationTile';
 import HomeHero from '@/features/home/HomeHero';
 import SearchBar from '@/features/home/SearchBar';
@@ -16,11 +17,12 @@ import TripCard from '@/features/home/TripCard';
 export default function HomeScreen() {
     const router = useRouter();
     const [query, setQuery] = useState('');
+    const { trips: allTrips } = useTrips();
 
     const trips = useMemo(() => {
         const q = query.trim().toLowerCase();
-        return q ? TRIPS.filter((trip) => trip.city.toLowerCase().includes(q)) : TRIPS;
-    }, [query]);
+        return q ? allTrips.filter((trip) => trip.city.toLowerCase().includes(q)) : allTrips;
+    }, [query, allTrips]);
 
     function planTrip(city) {
         router.push({ pathname: routes.newTrip, params: city ? { city } : {} });
@@ -56,7 +58,7 @@ export default function HomeScreen() {
                         })}
                     </ScrollView>
 
-                    <SectionHeader title="Saved Trips" action={`${TRIPS.length} saved`} />
+                    <SectionHeader title="Saved Trips" action={`${allTrips.length} saved`} />
                     {trips.length === 0 ? (
                         <View style={styles.empty}>
                             <T v="body" color={colors.inkMuted}>
