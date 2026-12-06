@@ -44,9 +44,13 @@ export function TripsProvider({ children }) {
         );
     }, [trips, ready]);
 
-    // Add a trip, or replace it if the same id exists (no duplicates).
+    // Add a trip on top, or replace it in place if the same id exists (no duplicates).
     const saveTrip = useCallback((trip) => {
-        setTrips((old) => [trip, ...old.filter((t) => t.id !== trip.id)]);
+        setTrips((old) =>
+            old.some((t) => t.id === trip.id)
+                ? old.map((t) => (t.id === trip.id ? trip : t))
+                : [trip, ...old]
+        );
     }, []);
 
     const removeTrip = useCallback((id) => {

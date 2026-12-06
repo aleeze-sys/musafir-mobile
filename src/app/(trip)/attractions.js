@@ -20,7 +20,12 @@ export default function AttractionsScreen() {
     const places = PLACES[cityKey] ?? [];
 
     const [tab, setTab] = useState('All');
-    const [chosen, setChosen] = useState(() => places.filter((p) => p.picked).map((p) => p.id));
+    const editId = params.editId ? String(params.editId) : '';
+    const [chosen, setChosen] = useState(() =>
+        editId
+            ? String(params.picked ?? '').split(',').filter(Boolean)
+            : places.filter((p) => p.picked).map((p) => p.id)
+    );
 
     const categories = useMemo(() => ['All', ...new Set(places.map((p) => p.category))], [places]);
     const visible = tab === 'All' ? places : places.filter((p) => p.category === tab);
@@ -35,6 +40,12 @@ export default function AttractionsScreen() {
     function generate() {
         const picked = chosen.join(',');
         // Save first, then open the itinerary for the saved trip.
+        if (editId) {
+            // Editing: rebuild the same trip, then go back to its itinerary (it updates itself).
+            saveTrip(buildTrip({ ...params, picked }, { id: editId }));
+            router.back();
+            return;
+        }
         const trip = buildTrip({ ...params, picked });
         saveTrip(trip);
         console.log('[trips] saved', trip.id);
@@ -113,7 +124,7 @@ export default function AttractionsScreen() {
                             : `Pick ${PLACE_PICK.min} to ${PLACE_PICK.max} places`}
                     </T>
                 </View>
-                <AccentButton title="Generate" icon="auto-awesome" onPress={generate} disabled={!valid} />
+                <AccentButton title={editId ? 'Update trip' : 'Generate'} icon="auto-awesome" onPress={generate} disabled={!valid} />
             </BottomBar>
         </SafeAreaView>
     );

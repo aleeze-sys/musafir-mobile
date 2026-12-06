@@ -4,6 +4,36 @@ import { ITINERARIES, PLACES } from '@/data';
 import { buildItinerary, costSummary } from '@/data/planner';
 import { useTrips } from '@/features/trip/TripsContext';
 
+// Trips saved before editing existed (and the 3 sample trips) have no stored inputs,
+// so rebuild them from what the trip does have. Returns null if nothing can be edited.
+function deriveParams(trip) {
+    const cityKey = trip.cityKey ?? trip.id;
+    const known = new Set((PLACES[cityKey] ?? []).map((p) => p.id));
+    const picked = Object.values(trip.itin ?? ITINERARIES[trip.id] ?? {})
+        .flat()
+        .map((stop) => stop.id)
+        .filter((id) => known.has(id));
+    if (!picked.length) return null;
+
+    const firstTime = Object.values(trip.itin ?? ITINERARIES[trip.id] ?? {}).flat()[0]?.time ?? '';
+    return {
+        city: trip.city,
+        startDate: trip.dates,
+        days: String(trip.days),
+        startTime: firstTime.split(' ')[0] || '09:00',
+        hours: '8',
+        vehicle: trip.vehicle,
+        mileage: String(trip.mileage),
+        petrol: '346',
+        traffic: 'Normal',
+        budget: String(trip.budget),
+        food: String(Math.round((trip.summary?.food ?? 0) / (trip.days || 1)) || 1500),
+        roundTrip: trip.homeCity ? '1' : '0',
+        homeCity: trip.homeCity ?? '',
+        picked: picked.join(','),
+    };
+}
+
 // Pure function (no hooks) so it can be used both by the itinerary screen
 // and by the Generate button when it saves the trip.
 export function computePlan(params, trips = []) {
@@ -21,6 +51,8 @@ export function computePlan(params, trips = []) {
             total: saved.spent,
             budget: saved.budget,
             image: saved.image,
+            tripId: saved.id,
+            params: saved.params ?? deriveParams(saved),
         };
     }
 

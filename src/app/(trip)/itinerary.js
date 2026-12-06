@@ -1,15 +1,17 @@
 import { useEffect, useState } from 'react';
-import { BackHandler, Image, ScrollView, StyleSheet, View } from 'react-native';
+import { BackHandler, Image, Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MaterialIcons } from '@expo/vector-icons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 
-import { AccentButton, BottomBar, CircleIconButton, Pill, T, Tap } from '@/components/ui';
+import { AccentButton, BottomBar, CircleIconButton, Field, Pill, T, Tap } from '@/components/ui';
 import { routes } from '@/constants/routes';
 import { colors, radius } from '@/constants/theme';
 import { rs } from '@/data';
 import { COVERS, FALLBACK_COVER, USE_PHOTOS } from '@/data/covers';
 import { dayTotals, fmtDuration } from '@/data/planner';
+import { buildTrip } from '@/features/trip/buildTrip';
+import { useTrips } from '@/features/trip/TripsContext';
 import { usePlan } from '@/features/trip/usePlan';
 
 export default function ItineraryScreen() {
@@ -19,6 +21,52 @@ export default function ItineraryScreen() {
     const plan = usePlan(params);
     const isNew = params.fresh === '1'; // just generated: Back goes to Home
     const [day, setDay] = useState(1);
+    const { saveTrip } = useTrips();
+
+    // ---- editing (only trips created in the app have the inputs to recalculate) ----
+    const canEdit = !!plan.params;
+    const [editOpen, setEditOpen] = useState(false);
+    const [form, setForm] = useState({});
+    const [formErrors, setFormErrors] = useState({});
+
+    function rebuild(nextInput) {
+        saveTrip(buildTrip(nextInput, { id: plan.tripId }));
+    }
+
+    function removeStop(stopId) {
+        const ids = String(plan.params.picked ?? '').split(',').filter(Boolean);
+        if (ids.length <= 1) return; // keep at least one place
+        rebuild({ ...plan.params, picked: ids.filter((id) => id !== stopId).join(',') });
+    }
+
+    function addPlace() {
+        router.push({ pathname: routes.attractions, params: { ...plan.params, editId: plan.tripId } });
+    }
+
+    function openEdit() {
+        setForm({
+            days: String(plan.params.days ?? plan.days),
+            budget: String(plan.params.budget ?? ''),
+            petrol: String(plan.params.petrol ?? ''),
+            food: String(plan.params.food ?? ''),
+        });
+        setFormErrors({});
+        setEditOpen(true);
+    }
+
+    function saveEdit() {
+        const n = (v) => Number(v);
+        const errs = {};
+        if (!Number.isInteger(n(form.days)) || n(form.days) < 1 || n(form.days) > 14) errs.days = '1 to 14 days';
+        if (!(n(form.budget) > 0)) errs.budget = 'Enter your total budget';
+        if (!(n(form.petrol) > 0)) errs.petrol = 'Enter petrol price';
+        if (String(form.food).trim() === '' || !(n(form.food) >= 0)) errs.food = 'Enter food cost';
+        setFormErrors(errs);
+        if (Object.keys(errs).length) return;
+        rebuild({ ...plan.params, ...form });
+        setDay(1);
+        setEditOpen(false);
+    }
 
     // After generating, Back goes to Home (not back through the planning screens).
     function goBack() {
@@ -41,11 +89,20 @@ export default function ItineraryScreen() {
     const over = plan.budget > 0 && plan.total > plan.budget;
     const cover = COVERS[plan.cityKey] ?? FALLBACK_COVER;
 
-    const firstLegIndex = stops.findIndex((s) => s.legFromPrev);
+    // Route Details works for any day that has a leg (two or more stops).
+    const legDay = dayKeys.find((d) => (plan.itin[d] ?? []).some((s) => s.legFromPrev));
 
-    function openRoute(index) {
-        const stop = stops[index];
-        const prev = stops[index - 1];
+    function openFirstRoute() {
+        const d = stops.some((s) => s.legFromPrev) ? day : legDay;
+        if (!d) return;
+        const list = plan.itin[d] ?? [];
+        if (d !== day) setDay(d);
+        openRoute(list.findIndex((s) => s.legFromPrev), list, d);
+    }
+
+    function openRoute(index, list = stops, dayNum = day) {
+        const stop = list[index];
+        const prev = list[index - 1];
         router.push({
             pathname: routes.route,
             params: {
@@ -56,7 +113,7 @@ export default function ItineraryScreen() {
                 via: stop.legFromPrev.via ?? '',
                 fuel: String(stop.legFromPrev.fuel ?? 0),
                 city: plan.city,
-                day: String(day),
+                day: String(dayNum),
                 leg: String(index),
             },
         });
@@ -80,11 +137,10 @@ export default function ItineraryScreen() {
                             />
                         </>
                     )}
-                    <CircleIconButton
-                        icon="chevron-left"
-                        label="Go back"
-                        onPress={goBack}
-                    />
+                    <View style={styles.heroTop}>
+                        <CircleIconButton icon="chevron-left" label="Go back" onPress={goBack} />
+                        {canEdit && <CircleIconButton icon="edit" label="Edit trip" onPress={openEdit} />}
+                    </View>
                     <View style={{ marginTop: 'auto' }}>
                         <T v="heading" color={colors.white}>
                             {plan.title}
@@ -148,6 +204,13 @@ export default function ItineraryScreen() {
                         </View>
                     )}
 
+                    {stops.length === 1 && (
+                        <T v="label" color={colors.inkMuted}>
+                            Only one stop on this day, so there is no route between places. Add another place to
+                            see Route Details.
+                        </T>
+                    )}
+
                     {stops.map((stop, i) => (
                         <View key={stop.id}>
                             {stop.legFromPrev && (
@@ -165,7 +228,16 @@ export default function ItineraryScreen() {
                                 </Tap>
                             )}
                             <View style={styles.stop}>
-                                <T v="title">
+                                {canEdit && (
+                                    <Tap
+                                        onPress={() => removeStop(stop.id)}
+                                        label={`Remove ${stop.name}`}
+                                        style={styles.removeBtn}
+                                    >
+                                        <MaterialIcons name="delete-outline" size={20} color={colors.over} />
+                                    </Tap>
+                                )}
+                                <T v="title" style={canEdit ? { paddingRight: 36 } : undefined}>
                                     {i + 1}. {stop.name}
                                 </T>
                                 <T v="label" color={colors.inkMuted}>
@@ -183,6 +255,15 @@ export default function ItineraryScreen() {
                             </View>
                         </View>
                     ))}
+
+                    {canEdit && (
+                        <Tap onPress={addPlace} label="Add place" style={styles.addBtn}>
+                            <MaterialIcons name="add" size={20} color={colors.accent} />
+                            <T v="bodyLg" color={colors.accent}>
+                                Add place
+                            </T>
+                        </Tap>
+                    )}
                 </View>
             </ScrollView>
 
@@ -198,10 +279,57 @@ export default function ItineraryScreen() {
                 <AccentButton
                     title="Route Details"
                     icon="alt-route"
-                    disabled={firstLegIndex < 0}
-                    onPress={() => openRoute(firstLegIndex)}
+                    disabled={!legDay}
+                    onPress={openFirstRoute}
                 />
             </BottomBar>
+
+            {/* Edit trip settings */}
+            <Modal visible={editOpen} transparent animationType="slide" onRequestClose={() => setEditOpen(false)}>
+                <Pressable style={styles.backdrop} onPress={() => setEditOpen(false)}>
+                    <Pressable style={styles.sheet} onPress={() => {}}>
+                        <T v="heading">Edit trip</T>
+                        <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 12 }}>
+                            <Field
+                                label="Days"
+                                value={form.days}
+                                onChangeText={(v) => setForm((f) => ({ ...f, days: v }))}
+                                keyboardType="number-pad"
+                                error={formErrors.days}
+                            />
+                            <Field
+                                label="Total budget (Rs)"
+                                value={form.budget}
+                                onChangeText={(v) => setForm((f) => ({ ...f, budget: v }))}
+                                keyboardType="number-pad"
+                                error={formErrors.budget}
+                            />
+                            <Field
+                                label="Petrol price per litre (Rs)"
+                                value={form.petrol}
+                                onChangeText={(v) => setForm((f) => ({ ...f, petrol: v }))}
+                                keyboardType="decimal-pad"
+                                error={formErrors.petrol}
+                            />
+                            <Field
+                                label="Food and other per day (Rs)"
+                                value={form.food}
+                                onChangeText={(v) => setForm((f) => ({ ...f, food: v }))}
+                                keyboardType="number-pad"
+                                error={formErrors.food}
+                            />
+                        </ScrollView>
+                        <View style={styles.sheetRow}>
+                            <Tap onPress={() => setEditOpen(false)} label="Cancel" style={styles.sheetCancel}>
+                                <T v="bodyLg">Cancel</T>
+                            </Tap>
+                            <View style={{ flex: 1 }}>
+                                <AccentButton title="Save changes" icon="check" onPress={saveEdit} />
+                            </View>
+                        </View>
+                    </Pressable>
+                </Pressable>
+            </Modal>
         </View>
     );
 }
@@ -227,6 +355,40 @@ const styles = StyleSheet.create({
         backgroundColor: 'rgba(255,255,255,0.1)',
     },
     heroIcon: { position: 'absolute', right: 24, bottom: 20 },
+    heroTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+    removeBtn: {
+        position: 'absolute',
+        top: 8,
+        right: 8,
+        width: 36,
+        height: 36,
+        borderRadius: 18,
+        alignItems: 'center',
+        justifyContent: 'center',
+        zIndex: 2,
+    },
+    addBtn: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'center',
+        gap: 6,
+        paddingVertical: 14,
+        borderRadius: radius.lg,
+        borderWidth: 1,
+        borderStyle: 'dashed',
+        borderColor: colors.accent,
+    },
+    backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.45)', justifyContent: 'flex-end' },
+    sheet: {
+        maxHeight: '85%',
+        backgroundColor: colors.surfaceCard,
+        borderTopLeftRadius: radius.xl,
+        borderTopRightRadius: radius.xl,
+        padding: 20,
+        gap: 14,
+    },
+    sheetRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+    sheetCancel: { paddingVertical: 12, paddingHorizontal: 16 },
     body: { padding: 16, gap: 14 },
     metricRow: {
         flexDirection: 'row',
