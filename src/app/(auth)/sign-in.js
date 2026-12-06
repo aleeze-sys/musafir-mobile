@@ -21,12 +21,15 @@ import { useRouter } from 'expo-router';
 import AuthButton from '@/components/auth/AuthButton';
 import AuthInput from '@/components/auth/AuthInput';
 import { routes } from '@/constants/routes';
+import { useAuth } from '@/features/auth/AuthContext';
 import { colors, fonts, radius } from '@/constants/theme';
 
 import logo from '@/assets/images/logo.png';
 
 export default function SignInScreen() {
     const router = useRouter();
+    const { signIn } = useAuth();
+    const [loading, setLoading] = useState(false);
 
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
@@ -55,13 +58,20 @@ export default function SignInScreen() {
         return Object.keys(newErrors).length === 0;
     }
 
-    function handleSignIn() {
+    async function handleSignIn() {
         if (!validateForm()) {
             return;
         }
 
-        // Authentication will be connected later.
-        router.replace(routes.tabs);
+        setLoading(true);
+        try {
+            // The root layout's Stack.Protected guard moves the user to Home once signed in.
+            await signIn(email.trim(), password);
+        } catch (e) {
+            setErrors({ password: e.message || 'Could not sign in. Try again.' });
+        } finally {
+            setLoading(false);
+        }
     }
 
     function handleForgotPassword() {
@@ -165,6 +175,7 @@ export default function SignInScreen() {
                             <AuthButton
                                 title="Sign In"
                                 onPress={handleSignIn}
+                                loading={loading}
                             />
                         </View>
 

@@ -20,12 +20,15 @@ import { useRouter } from 'expo-router';
 import AuthButton from '@/components/auth/AuthButton';
 import AuthInput from '@/components/auth/AuthInput';
 import { routes } from '@/constants/routes';
+import { useAuth } from '@/features/auth/AuthContext';
 import { colors, fonts, radius } from '@/constants/theme';
 
 import logo from '@/assets/images/logo.png';
 
 export default function SignUpScreen() {
     const router = useRouter();
+    const { signUp } = useAuth();
+    const [loading, setLoading] = useState(false);
 
     const [fullName, setFullName] = useState('');
     const [email, setEmail] = useState('');
@@ -69,22 +72,25 @@ export default function SignUpScreen() {
         return Object.keys(newErrors).length === 0;
     }
 
-    function handleSignUp() {
+    async function handleSignUp() {
         if (!validateForm()) {
             return;
         }
 
-        // Registration will be connected to the backend later.
-        Alert.alert(
-            'Form completed',
-            'Your registration details are valid. Authentication will be connected in the next step.',
-            [
-                {
-                    text: 'Continue to Sign In',
-                    onPress: () => router.replace(routes.signIn),
-                },
-            ]
-        );
+        setLoading(true);
+        try {
+            // Creates the account, saves it on this phone and signs the user in.
+            await signUp({ name: fullName, email: email.trim() });
+            // The root layout's Stack.Protected guard moves the user to Home.
+        } catch (e) {
+            if (e.code === 'auth/email-already-in-use') {
+                setErrors({ email: e.message });
+            } else {
+                setErrors({ email: e.message || 'Could not create the account. Try again.' });
+            }
+        } finally {
+            setLoading(false);
+        }
     }
 
     return (
@@ -204,6 +210,7 @@ export default function SignUpScreen() {
                             <AuthButton
                                 title="Create Account"
                                 onPress={handleSignUp}
+                                loading={loading}
                             />
                         </View>
 
