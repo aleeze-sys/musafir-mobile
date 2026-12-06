@@ -3,45 +3,56 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState } 
 
 import { TRIPS as SAMPLE_TRIPS } from '@/data/trips';
 
-const STORAGE_KEY = 'musafir:savedTrips:v1';
+const STORAGE_KEY = 'musafir:trips:v2';
+const OLD_KEY = 'musafir:savedTrips:v1'; // earlier version stored only generated trips
+
 const TripsContext = createContext(null);
 
 export function TripsProvider({ children }) {
-    // Only trips the user generated are stored; the 3 sample trips are always added after them.
-    const [mine, setMine] = useState([]);
+    // Every trip lives in this one list, so every trip (sample ones too) can be deleted.
+    const [trips, setTrips] = useState(SAMPLE_TRIPS);
     const [ready, setReady] = useState(false);
 
-    // Load saved trips once on startup.
+    // Load once on startup. First run seeds the sample trips.
     useEffect(() => {
         let alive = true;
-        AsyncStorage.getItem(STORAGE_KEY)
-            .then((raw) => {
-                if (alive && raw) setMine(JSON.parse(raw));
-            })
-            .catch(() => {})
-            .finally(() => alive && setReady(true));
+        (async () => {
+            try {
+                const raw = await AsyncStorage.getItem(STORAGE_KEY);
+                if (raw) {
+                    if (alive) setTrips(JSON.parse(raw));
+                } else {
+                    const old = await AsyncStorage.getItem(OLD_KEY);
+                    if (old && alive) setTrips([...JSON.parse(old), ...SAMPLE_TRIPS]);
+                }
+            } catch (e) {
+                console.warn('[trips] could not load', e);
+            } finally {
+                if (alive) setReady(true);
+            }
+        })();
         return () => {
             alive = false;
         };
     }, []);
 
-    // Write back on every change (but never before the first load finished,
-    // or we'd overwrite what's on disk with an empty list).
+    // Save on every change (never before the first load has finished).
     useEffect(() => {
         if (!ready) return;
-        AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(mine)).catch(() => {});
-    }, [mine, ready]);
+        AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(trips)).catch((e) =>
+            console.warn('[trips] could not save', e)
+        );
+    }, [trips, ready]);
 
     // Add a trip, or replace it if the same id exists (no duplicates).
     const saveTrip = useCallback((trip) => {
-        setMine((old) => [trip, ...old.filter((t) => t.id !== trip.id)]);
+        setTrips((old) => [trip, ...old.filter((t) => t.id !== trip.id)]);
     }, []);
 
     const removeTrip = useCallback((id) => {
-        setMine((old) => old.filter((t) => t.id !== id));
+        setTrips((old) => old.filter((t) => t.id !== id));
     }, []);
 
-    const trips = useMemo(() => [...mine, ...SAMPLE_TRIPS], [mine]);
     const value = useMemo(() => ({ trips, saveTrip, removeTrip }), [trips, saveTrip, removeTrip]);
     return <TripsContext.Provider value={value}>{children}</TripsContext.Provider>;
 }

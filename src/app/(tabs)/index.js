@@ -3,6 +3,7 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 
+import ConfirmDialog from '@/components/ConfirmDialog';
 import { T, Tap } from '@/components/ui';
 import { routes } from '@/constants/routes';
 import { colors, radius } from '@/constants/theme';
@@ -14,14 +15,18 @@ import SearchBar from '@/features/home/SearchBar';
 import SectionHeader from '@/features/home/SectionHeader';
 import TripCard from '@/features/home/TripCard';
 
+const HOME_LIMIT = 5; // Home shows the latest few; "View all" opens the full list
+
 export default function HomeScreen() {
     const router = useRouter();
     const [query, setQuery] = useState('');
-    const { trips: allTrips } = useTrips();
+    const { trips: allTrips, removeTrip } = useTrips();
+    const [toDelete, setToDelete] = useState(null);
 
     const trips = useMemo(() => {
         const q = query.trim().toLowerCase();
-        return q ? allTrips.filter((trip) => trip.city.toLowerCase().includes(q)) : allTrips;
+        if (q) return allTrips.filter((trip) => trip.city.toLowerCase().includes(q));
+        return allTrips.slice(0, HOME_LIMIT);
     }, [query, allTrips]);
 
     function planTrip(city) {
@@ -58,22 +63,43 @@ export default function HomeScreen() {
                         })}
                     </ScrollView>
 
-                    <SectionHeader title="Saved Trips" action={`${allTrips.length} saved`} />
+                    <SectionHeader
+                        title="Saved Trips"
+                        action={allTrips.length > 0 ? `View all (${allTrips.length})` : undefined}
+                        onActionPress={() => router.push(routes.allTrips)}
+                    />
                     {trips.length === 0 ? (
                         <View style={styles.empty}>
                             <T v="body" color={colors.inkMuted}>
-                                No trips match “{query.trim()}”.
+                                {allTrips.length === 0 ? 'No trips yet.' : `No trips match “${query.trim()}”.`}
                             </T>
                         </View>
                     ) : (
                         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.list}>
                             {trips.map((trip) => (
-                                <TripCard key={trip.id} trip={trip} onPress={() => openTrip(trip.id)} />
+                                <TripCard
+                                    key={trip.id}
+                                    trip={trip}
+                                    onPress={() => openTrip(trip.id)}
+                                    onDelete={() => setToDelete(trip)}
+                                />
                             ))}
                         </ScrollView>
                     )}
                 </View>
             </ScrollView>
+
+            <ConfirmDialog
+                visible={!!toDelete}
+                title="Delete this trip?"
+                message={toDelete ? `${toDelete.city} (${toDelete.dates}) will be removed from your saved trips.` : ''}
+                onCancel={() => setToDelete(null)}
+                onConfirm={() => {
+                    if (!toDelete) return; // ignore a double tap while the dialog closes
+                    removeTrip(toDelete.id);
+                    setToDelete(null);
+                }}
+            />
         </View>
     );
 }

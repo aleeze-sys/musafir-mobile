@@ -4,9 +4,10 @@ import { MaterialIcons } from '@expo/vector-icons';
 import { Tap } from '@/components/ui';
 import { colors, fonts, radius } from '@/constants/theme';
 
-export default function SearchBar({ value, onChange }) {
+// `flat` removes the upward overlap that Home uses to tuck the bar under its hero.
+export default function SearchBar({ value, onChange, flat = false }) {
     return (
-        <View style={styles.wrap}>
+        <View style={[styles.wrap, flat && { marginTop: 4, marginBottom: 4 }]}>
             <View style={styles.search}>
                 <MaterialIcons name="search" size={22} color={colors.accent} />
                 <TextInput

@@ -11,7 +11,7 @@ function TripCover({ trip }) {
         return <Image source={trip.image} style={styles.cover} resizeMode="cover" />;
     }
 
-    const cover = coverFor(trip.id);
+    const cover = coverFor(trip.cityKey ?? trip.id);
     return (
         <View style={[styles.cover, { backgroundColor: cover.bg }]}>
             <View style={styles.circleLg} />
@@ -21,12 +21,12 @@ function TripCover({ trip }) {
     );
 }
 
-export default function TripCard({ trip, onPress }) {
+export default function TripCard({ trip, onPress, onDelete, style }) {
     const over = trip.spent > trip.budget;
     const ratio = Math.min(trip.spent / trip.budget, 1);
 
     return (
-        <Tap onPress={onPress} label={`${trip.city} trip`} style={styles.card}>
+        <Tap onPress={onPress} label={`${trip.city} trip`} style={[styles.card, style]}>
             <View>
                 <TripCover trip={trip} />
                 <View style={styles.tag}>
@@ -34,6 +34,11 @@ export default function TripCard({ trip, onPress }) {
                         {trip.vehicle}
                     </T>
                 </View>
+                {!!onDelete && (
+                    <Tap onPress={onDelete} label={`Delete ${trip.city} trip`} style={styles.trash}>
+                        <MaterialIcons name="delete-outline" size={20} color={colors.over} />
+                    </Tap>
+                )}
             </View>
 
             <View style={styles.info}>
@@ -119,6 +124,17 @@ const styles = StyleSheet.create({
         borderRadius: radius.full,
         paddingHorizontal: 12,
         paddingVertical: 5,
+    },
+    trash: {
+        position: 'absolute',
+        top: 8,
+        right: 8,
+        width: 36,
+        height: 36,
+        borderRadius: 18,
+        backgroundColor: colors.white,
+        alignItems: 'center',
+        justifyContent: 'center',
     },
     info: { padding: 8, gap: 8 },
     row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
